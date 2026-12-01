@@ -8,6 +8,8 @@ import { isIgnorablePageError } from '../pages/mwAuth';
  * Regression cover for the MW 1.43 modernization:
  *   - The page renders at all (it previously fataled on removed 1.43 APIs
  *     `WebRequest::getLimitOffset()` and `Sanitizer::escapeId()`).
+ *   - The ad-manager module loads, and select-all and the filter work
+ *     (kolzchut/kz-infrastructure#2832).
  *   - The admin dialogs are OOUI (`OO.ui.prompt` / `OO.ui.confirm`), not the
  *     old jQuery UI `.dialog()` widgets — asserted structurally so the checks
  *     don't depend on the wiki content language.
@@ -53,6 +55,61 @@ test.describe('Promoter admin dialogs (Special:PromoterAds)', () => {
     await expect(page.locator('body')).not.toContainText('Fatal error');
     // The bulk-manage controls only exist once the ad list has rendered.
     await expect(new PromoterAdsPage(page).addAdButton()).toBeVisible();
+    expect(pageErrors, `unexpected page errors: ${pageErrors.join('; ')}`).toHaveLength(0);
+  });
+
+  test('ad-manager module loads without error', async ({ page }) => {
+    // The module used to throw while wiring a button that the page no longer
+    // renders, which left it in the ResourceLoader `error` state.
+    expect(await new PromoterAdsPage(page).adManagerModuleState()).toBe('ready');
+    expect(pageErrors, `unexpected page errors: ${pageErrors.join('; ')}`).toHaveLength(0);
+  });
+
+  test('Select-all checks every ad and enables remove, and unchecks them again', async ({ page }) => {
+    const promoter = new PromoterAdsPage(page);
+    expect(await promoter.adManagerModuleState()).toBe('ready');
+    await expect(promoter.adCheckboxes().first(), 'target has at least one ad').toBeVisible();
+
+    // Nothing is selected on load, so remove starts disabled.
+    await expect(promoter.removeSelectedButton()).toBeDisabled();
+
+    await promoter.selectAllCheckbox().click();
+    const boxes = promoter.adCheckboxes();
+    for (let i = 0; i < (await boxes.count()); i++) {
+      await expect(boxes.nth(i)).toBeChecked();
+    }
+    await expect(promoter.removeSelectedButton()).toBeEnabled();
+
+    await promoter.selectAllCheckbox().click();
+    for (let i = 0; i < (await boxes.count()); i++) {
+      await expect(boxes.nth(i)).not.toBeChecked();
+    }
+    await expect(promoter.removeSelectedButton()).toBeDisabled();
+    expect(pageErrors, `unexpected page errors: ${pageErrors.join('; ')}`).toHaveLength(0);
+  });
+
+  test('The filter applies as a GET, from Enter and from the button', async ({ page }) => {
+    const promoter = new PromoterAdsPage(page);
+    expect(await promoter.adManagerModuleState()).toBe('ready');
+
+    // Neither path may post the list form, which also carries the bulk actions.
+    const posts: string[] = [];
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && req.url().includes('PromoterAds')) posts.push(req.url());
+    });
+
+    await promoter.filterInput().fill('no-such-ad-filter');
+    await promoter.filterInput().press('Enter');
+    await page.waitForURL(/[?&]filter=no-such-ad-filter/);
+    await expect(promoter.filterInput()).toHaveValue('no-such-ad-filter');
+
+    // An empty filter drops the parameter again.
+    expect(await promoter.adManagerModuleState()).toBe('ready');
+    await promoter.filterInput().fill('');
+    await promoter.filterButton().click();
+    await page.waitForURL((url) => !url.searchParams.has('filter'));
+
+    expect(posts, 'the filter must not post the form').toHaveLength(0);
     expect(pageErrors, `unexpected page errors: ${pageErrors.join('; ')}`).toHaveLength(0);
   });
 

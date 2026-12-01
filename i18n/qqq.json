@@ -4,6 +4,8 @@
 	},
 	"promoter": "Title for the advertisement management interface special page",
 	"promoter-desc": "{{desc|name=Promoter|url=https://www.mediawiki.org/wiki/Extension:Promoter}}",
+	"right-promoter-admin": "{{doc-right|promoter-admin}}\nManage the Promoter campaigns and ads on Special:Promoter and Special:PromoterAds.",
+	"action-promoter-admin": "{{doc-action|promoter-admin}}",
 	"campaignad": "Title for campaign management section or page",
 
 	"promoter-summary": "Introduction text displayed at the top of the campaign management interface",

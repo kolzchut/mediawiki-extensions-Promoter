@@ -4,6 +4,8 @@
 	},
 	"promoter": "Advertisement Management Interface",
 	"promoter-desc": "Edit campaigns and advertisements for use by other extensions",
+	"right-promoter-admin": "Manage Promoter campaigns and ads",
+	"action-promoter-admin": "manage Promoter campaigns and ads",
 	"campaignad": "Campaign Management",
 
 	"promoter-summary": "This module allows you to edit the currently defined campaigns.\nIt can also be used to add and remove old campaigns.",

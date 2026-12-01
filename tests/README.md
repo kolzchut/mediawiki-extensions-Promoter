@@ -5,7 +5,9 @@ Playwright end-to-end tests for the Promoter admin UI, focused on
 modernization: that the ad-manager page renders (it previously fataled on the
 removed `WebRequest::getLimitOffset()` / `Sanitizer::escapeId()` APIs), and that
 the add/remove dialogs are OOUI (`OO.ui.prompt` / `OO.ui.confirm`) rather than
-the old jQuery UI `.dialog()` widgets.
+the old jQuery UI `.dialog()` widgets. They also check that the ad-manager
+module reaches the ResourceLoader `ready` state, and that select-all and the
+name filter work.
 
 Assertions are **structural** (element ids, ARIA roles, OOUI CSS classes), not
 button text, so they are independent of the wiki's content language.

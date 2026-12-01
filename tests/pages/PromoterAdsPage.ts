@@ -34,6 +34,34 @@ export class PromoterAdsPage {
     await this.page.waitForLoadState('domcontentloaded');
   }
 
+  /**
+   * Wait until ResourceLoader has finished with the ad-manager module, and
+   * return its final state: `ready`, or `error` if the module threw.
+   */
+  async adManagerModuleState(): Promise<string> {
+    const module = 'ext.promoter.adminUi.adManager';
+    await this.page.waitForFunction(
+      (name) => {
+        const state = (window as any).mw?.loader?.getState(name);
+        return state === 'ready' || state === 'error' || state === 'missing';
+      },
+      module
+    );
+    return this.page.evaluate((name) => (window as any).mw.loader.getState(name), module);
+  }
+
+  selectAllCheckbox(): Locator {
+    return this.page.locator('#mw-input-wpselectAllAds');
+  }
+
+  filterInput(): Locator {
+    return this.page.locator('#mw-input-wpadNameFilter');
+  }
+
+  filterButton(): Locator {
+    return this.page.locator('#mw-input-wpfilterApply');
+  }
+
   addAdButton(): Locator {
     return this.page.locator('#mw-input-wpaddNewAd');
   }

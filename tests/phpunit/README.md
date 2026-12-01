@@ -25,7 +25,9 @@ tests/phpunit/
     │                                             escaping
     └── SpecialPromoterAdsTest.php             -- Special:PromoterAds view
                                                   right, ad list actions
-                                                  need a tokened POST
+                                                  need a tokened POST,
+                                                  ad creation, a side-effect-
+                                                  free constructor
 ```
 
 ## What each layer covers
@@ -118,7 +120,15 @@ through core's `SpecialPageTestBase`:
   pass merely because removal is broken. `SpecialPageExecutor` fills in a
   valid `wpEditToken` on any POST that has none, which is why the "no token"
   test sends an empty one.
+- The ad list's `create` action, posted with a valid token, adds the ad with
+  an empty caption and link, logs it in `pr_ad_log`, and redirects to its
+  editor.
+- Building `SpecialPromoterAds` without executing it (as Special:SpecialPages
+  does) persists no session and makes no database call.
 - The campaign detail heading escapes the campaign name.
+
+The suite needs no hand-made tables: `update.php` creates every Promoter
+table, `pr_ad_log` included, on a fresh database.
 
 ## Design notes
 
