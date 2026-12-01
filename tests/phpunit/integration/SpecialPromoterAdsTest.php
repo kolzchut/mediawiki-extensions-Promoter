@@ -6,6 +6,7 @@ use MediaWiki\Context\RequestContext;
 use MediaWiki\Extension\Promoter\Ad;
 use MediaWiki\Extension\Promoter\Special\SpecialPromoterAds;
 use MediaWiki\Request\FauxRequest;
+use MediaWiki\SpecialPage\SpecialPage;
 use PermissionsError;
 use SpecialPageTestBase;
 use User;
@@ -183,9 +184,11 @@ class SpecialPromoterAdsTest extends SpecialPageTestBase {
 		$ad = Ad::fromName( $name );
 		$this->assertSame( '', $ad->getCaption() );
 		$this->assertSame( '', $ad->getMainLink() );
-		$this->assertStringContainsString(
-			'PromoterAds/edit/' . $name,
-			$response->getHeader( 'Location' ) ?? '',
+		// Compare with the title the page builds, not a literal path: the URL
+		// carries the special page's alias in the wiki's content language.
+		$this->assertSame(
+			SpecialPage::getTitleFor( 'PromoterAds', "edit/$name" )->getFullURL(),
+			$response->getHeader( 'Location' ),
 			'Creating an ad should redirect to its editor'
 		);
 
