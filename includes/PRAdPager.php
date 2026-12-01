@@ -2,6 +2,7 @@
 
 namespace MediaWiki\Extension\Promoter;
 
+use MediaWiki\Context\IContextSource;
 use ReverseChronologicalPager;
 
 class PRAdPager extends ReverseChronologicalPager {
@@ -27,13 +28,16 @@ class PRAdPager extends ReverseChronologicalPager {
 	 * @param array $appendPrototypes
 	 * @param string $adFilter
 	 * @param bool $editable
+	 * @param IContextSource|null $context The special page's context; without it
+	 *   the pager falls back to RequestContext::getMain()
 	 */
 	public function __construct( $formSection = null, $prependPrototypes = [],
-		$appendPrototypes = [], $adFilter = '', $editable = false
+		$appendPrototypes = [], $adFilter = '', $editable = false,
+		?IContextSource $context = null
 	) {
 		$this->editable = $editable;
 		$this->filter = $adFilter;
-		parent::__construct();
+		parent::__construct( $context );
 
 		$this->prependPrototypes = $prependPrototypes;
 		$this->appendPrototypes = $appendPrototypes;
