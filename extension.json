@@ -94,10 +94,13 @@
 				"SpecialPageFactory",
 				"MainConfig"
 			]
+		},
+		"schema": {
+			"class": "MediaWiki\\Extension\\Promoter\\PRDatabasePatcher"
 		}
 	},
 	"Hooks": {
-		"LoadExtensionSchemaUpdates": "MediaWiki\\Extension\\Promoter\\PRDatabasePatcher::applyUpdates",
+		"LoadExtensionSchemaUpdates": "schema",
 		"SkinTemplateNavigation::Universal": "main"
 	},
 	"SpecialPages": {
