@@ -32,7 +32,9 @@ class AdPager extends ReverseChronologicalPager {
 		$this->special = $special;
 		$this->editable = $special->isEditable();
 		$this->filter = $filter;
-		parent::__construct();
+		// Read the request, user and title from the special page, not from
+		// RequestContext::getMain().
+		parent::__construct( $special->getContext() );
 
 		// Override paging defaults
 		[ $this->mLimit ] = $this->mRequest->getLimitOffsetForUser( $this->getUser(), 20, '' );

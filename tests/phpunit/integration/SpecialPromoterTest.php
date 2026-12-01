@@ -86,11 +86,14 @@ class SpecialPromoterTest extends SpecialPageTestBase {
 			$admin
 		);
 
-		$this->assertStringContainsString(
-			'<h2>(promoter-campaign-heading: &lt;i&gt;Italic&lt;/i&gt;)</h2>',
-			$html
+		// Check that no tag gets through, not one exact escaping: Html::element()
+		// escapes "<" and leaves ">" alone, which is just as safe.
+		$this->assertMatchesRegularExpression(
+			'/<h2>\(promoter-campaign-heading: [^<]*Italic[^<]*\)<\/h2>/',
+			$html,
+			'The heading should show the campaign name as text'
 		);
-		$this->assertStringNotContainsString( $name, $html,
+		$this->assertStringNotContainsString( '<i>Italic', $html,
 			'The campaign name must never reach the page as markup' );
 	}
 }

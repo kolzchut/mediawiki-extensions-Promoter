@@ -117,7 +117,7 @@ class SpecialPromoterAds extends SpecialPromoter {
 	 */
 	protected function showAdList(): void {
 		$out = $this->getOutput();
-		$out->setPageTitle( $this->msg( 'promoter-manage-ads' ) );
+		$out->setPageTitleMsg( $this->msg( 'promoter-manage-ads' ) );
 		$out->addModules( 'ext.promoter.adminUi.adManager' );
 
 		// The filter is a plain GET parameter (see admanager.js), so read it here
@@ -228,7 +228,8 @@ class SpecialPromoterAds extends SpecialPromoter {
 			],
 			[],
 			$filter,
-			$this->editable
+			$this->editable,
+			$this->getContext()
 		);
 		$formDescriptor[ 'topPagerNav' ] = $pager->getNavigationBar();
 		$formDescriptor += $pager->getBody();
