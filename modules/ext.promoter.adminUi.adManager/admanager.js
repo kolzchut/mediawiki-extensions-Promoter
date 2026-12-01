@@ -141,16 +141,18 @@
 			const selectAllCheck = domRefs.selectAllCheckbox,
 				deleteButton = domRefs.deleteButton;
 
-			if ( am.selectedItemCount === am.totalSelectableItems ) {
-				// Everything selected
-				selectAllCheck.checked = true;
-				selectAllCheck.indeterminate = false;
-				deleteButton.disabled = false;
-			} else if ( am.selectedItemCount === 0 ) {
+			// Test for "nothing selected" first: with an empty list both counts
+			// are 0, and that must not read as "everything selected".
+			if ( am.selectedItemCount === 0 ) {
 				// Nothing selected
 				selectAllCheck.checked = false;
 				selectAllCheck.indeterminate = false;
 				deleteButton.disabled = true;
+			} else if ( am.selectedItemCount === am.totalSelectableItems ) {
+				// Everything selected
+				selectAllCheck.checked = true;
+				selectAllCheck.indeterminate = false;
+				deleteButton.disabled = false;
 			} else {
 				// Some things selected
 				selectAllCheck.checked = true;
@@ -162,36 +164,40 @@
 		/**
 		 * Reload the page with a URL query for the requested ad name
 		 * filter (or lack thereof).
+		 *
+		 * The filter button is a submit button, so a click would also post the
+		 * whole form; stop that and navigate instead.
+		 *
+		 * @param {Event} [e]
 		 */
-		applyFilter: function () {
-			let filterStr = domRefs.filterInput.value;
-			const newUri = new mw.Uri();
+		applyFilter: function ( e ) {
+			if ( e ) {
+				e.preventDefault();
+			}
+			const filterStr = am.sanitizeFilterStr( domRefs.filterInput.value );
+			const newUrl = new URL( location.href );
 
 			// If there's a filter, reload with a filter query param.
 			// If there's no filter, reload with no such param.
 			if ( filterStr.length > 0 ) {
-				filterStr = am.sanitizeFilterStr( filterStr );
-				newUri.extend( { filter: filterStr } );
+				newUrl.searchParams.set( 'filter', filterStr );
 			} else {
-				delete newUri.query.filter;
+				newUrl.searchParams.delete( 'filter' );
 			}
 
-			location.replace( newUri.toString() );
+			location.replace( newUrl.toString() );
 		},
 
 		/**
-		 * Filter text box keypress handler; applies the filter when enter is
-		 * pressed.
+		 * Filter text box keydown handler; applies the filter when Enter is
+		 * pressed, instead of letting Enter submit the form.
 		 *
-		 * @param {Event} e
-		 * @return {boolean}
+		 * @param {KeyboardEvent} e
 		 */
-		filterTextBoxKeypress: function ( e ) {
-			if ( e.which === 13 ) {
-				am.applyFilter();
-				return false;
+		filterTextBoxKeydown: function ( e ) {
+			if ( e.key === 'Enter' ) {
+				am.applyFilter( e );
 			}
-			return true;
 		},
 
 		/**
@@ -219,10 +225,15 @@
 	// Attach event handlers using vanilla JS
 	document.getElementById( 'mw-input-wpaddNewAd' ).addEventListener( 'click', am.doAddAdDialog );
 	domRefs.deleteButton.addEventListener( 'click', am.doRemoveAds );
-	document.getElementById( 'mw-input-wparchiveSelectedAds' ).addEventListener( 'click', am.doArchiveAds );
+	// The archive button is commented out in SpecialPromoterAds until archiving
+	// works, so wire it only if it is there.
+	const archiveButton = document.getElementById( 'mw-input-wparchiveSelectedAds' );
+	if ( archiveButton ) {
+		archiveButton.addEventListener( 'click', am.doArchiveAds );
+	}
 	domRefs.selectAllCheckbox.addEventListener( 'click', am.checkAllStateAltered );
 	document.getElementById( 'mw-input-wpfilterApply' ).addEventListener( 'click', am.applyFilter );
-	domRefs.filterInput.addEventListener( 'keypress', am.filterTextBoxKeypress );
+	domRefs.filterInput.addEventListener( 'keydown', am.filterTextBoxKeydown );
 
 	domRefs.adCheckboxes.forEach( ( checkbox ) => {
 		checkbox.addEventListener( 'click', am.selectCheckStateAltered );

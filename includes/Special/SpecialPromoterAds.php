@@ -33,22 +33,17 @@ class SpecialPromoterAds extends SpecialPromoter {
 	/** @var bool If true, form execution must stop and the page will be redirected */
 	protected bool $adFormRedirectRequired = false;
 
-	/** @var array */
-	protected array $allCampaigns = [];
-
 	/**
 	 * SpecialPromoterAds constructor.
+	 *
+	 * The page object is also built where it is never executed, such as for
+	 * Special:SpecialPages, so this must not touch the session or the database.
 	 *
 	 * @param IConnectionProvider $dbProvider
 	 * @param string $name
 	 */
 	public function __construct( IConnectionProvider $dbProvider, $name = 'PromoterAds' ) {
 		parent::__construct( $dbProvider, $name );
-
-		// Make sure we have a session
-		$this->getRequest()->getSession()->persist();
-
-		$this->allCampaigns = AdCampaign::getAllCampaignNames();
 	}
 
 	/**
@@ -75,6 +70,10 @@ class SpecialPromoterAds extends SpecialPromoter {
 		$this->setHeaders();
 		$this->checkPermissions();
 		$this->editable = $this->getUser()->isAllowed( 'promoter-admin' );
+
+		// The forms below carry an edit token, which needs a persistent session.
+		// Only a user who passed the rights check gets this far.
+		$this->getRequest()->getSession()->persist();
 
 		// User settable text for some custom message, like usage instructions
 		$this->getOutput()->setPageTitleMsg( $this->msg( 'campaignad' ) );
@@ -265,11 +264,12 @@ class SpecialPromoterAds extends SpecialPromoter {
 					if ( Ad::fromName( $this->adName )->exists() ) {
 						return $this->msg( 'promoter-ad-already-exists', $this->adName )->text();
 					} else {
+						// A new ad starts empty; its caption and link are set in the editor.
 						$retval = Ad::addAd(
 							$this->adName,
-							"",
-							null,
-							null,
+							'',
+							'',
+							'',
 							$this->getUser()
 						);
 
@@ -519,7 +519,7 @@ class SpecialPromoterAds extends SpecialPromoter {
 			$linkedCampaigns[] = $campaignName;
 		}
 
-		foreach ( $this->allCampaigns as $key => $campaignName ) {
+		foreach ( AdCampaign::getAllCampaignNames() as $campaignName ) {
 			$campaignList[$campaignName] = $campaignName;
 		}
 
