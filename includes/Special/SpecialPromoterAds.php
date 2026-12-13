@@ -365,7 +365,7 @@ class SpecialPromoterAds extends SpecialPromoter {
 		try {
 			$adSettings = $ad->getAdSettings();
 		} catch ( MWException $e ) {
-			throw new ErrorPageError( 'promoter', 'promoter-ad-doesnt-exists', $this->adName );
+			throw new ErrorPageError( 'promoter', 'promoter-ad-doesnt-exists', [ $this->adName ] );
 		}
 		$formDescriptor = [];
 
@@ -647,7 +647,7 @@ class SpecialPromoterAds extends SpecialPromoter {
 				try {
 					Ad::fromName( $this->adName )->cloneAd( $newAdName, $this->getUser() );
 				} catch ( AdExistenceException $e ) {
-					throw new ErrorPageError( 'promoter', 'promoter-ad-already-exists', $newAdName );
+					throw new ErrorPageError( 'promoter', 'promoter-ad-already-exists', [ $newAdName ] );
 				} catch ( AdDataException $e ) {
 					throw new ErrorPageError( 'promoter', 'promoter-ad-name-error' );
 				}

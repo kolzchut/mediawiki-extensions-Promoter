@@ -2,6 +2,7 @@
 
 namespace MediaWiki\Extension\Promoter\Tests\Integration;
 
+use ErrorPageError;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Extension\Promoter\Ad;
 use MediaWiki\Extension\Promoter\Special\SpecialPromoterAds;
@@ -199,6 +200,57 @@ class SpecialPromoterAdsTest extends SpecialPageTestBase {
 			->caller( __METHOD__ )
 			->fetchField();
 		$this->assertSame( 'created', $logged, 'The creation should be logged in pr_ad_log' );
+	}
+
+	/**
+	 * Asking for the editor of an ad that does not exist shows the "ad doesn't
+	 * exist" error page. It used to be a TypeError (HTTP 500), because the ad
+	 * name went to ErrorPageError as a string where it takes an array.
+	 */
+	public function testEditorForMissingAdShowsErrorPage(): void {
+		$admin = $this->makeUser( true );
+		$name = 'PromoterSpecialMissingAd';
+
+		try {
+			$this->executeSpecialPage( "edit/$name", new FauxRequest(), 'qqx', $admin );
+			$this->fail( 'Expected ErrorPageError was not thrown' );
+		} catch ( ErrorPageError $e ) {
+			$this->assertSame( 'promoter-ad-doesnt-exists', $e->msg );
+			$this->assertSame( [ $name ], $e->params );
+		}
+	}
+
+	/**
+	 * Cloning an ad onto a name that is already taken shows the "ad already
+	 * exists" error page, which had the same string-for-array defect.
+	 */
+	public function testCloneOntoExistingAdShowsErrorPage(): void {
+		$admin = $this->makeUser( true );
+		$this->makeUnboundAd( $admin );
+		// The ad's own name is taken. A second ad would mean a second page save
+		// in one test, which Semantic MediaWiki cannot do against the test
+		// database's temporary tables (MySQL error 1137).
+		$taken = self::AD_NAME;
+
+		// The editor form posts its required fields with every action. No
+		// wpEditToken: SpecialPageExecutor fills in the performer's valid token.
+		$request = new FauxRequest(
+			[
+				'wpaction' => 'clone',
+				'wpcloneName' => $taken,
+				'wpad-title' => 'caption',
+				'wpad-body' => 'body',
+			],
+			true
+		);
+		try {
+			$this->executeSpecialPage( 'edit/' . self::AD_NAME, $request, 'qqx', $admin );
+			$this->fail( 'Expected ErrorPageError was not thrown' );
+		} catch ( ErrorPageError $e ) {
+			$this->assertSame( 'promoter-ad-already-exists', $e->msg );
+			$this->assertSame( [ $taken ], $e->params );
+		}
+		$this->assertSame( 1, $this->countAds(), 'The taken name must still name one ad' );
 	}
 
 	/**
